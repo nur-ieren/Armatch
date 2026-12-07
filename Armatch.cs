@@ -1,6 +1,6 @@
 #if UNITY_EDITOR
-// Unity 2022.3.22f1 / Assets/nur_ieren/ArmatureSyncTool.cs
-// Menu: nur_ieren > Armature Sync Tool   (メニュー: nur_ieren > Armature Sync Tool)
+// Unity 2022.3.22f1 / Assets/nur_ieren/Armatch/Armatch.cs
+// Menu: nur_ieren > Armatch   (メニュー: nur_ieren > Armatch)
 // Wrapped in #if UNITY_EDITOR so it works outside an Editor folder.
 // UnityEditor を使うため、Editorフォルダ外でも動くよう全体を #if UNITY_EDITOR で囲んでいます。
 using System;
@@ -11,10 +11,10 @@ using UnityEngine;
 
 namespace nur_ieren
 {
-    public class ArmatureSyncTool : EditorWindow
+    public class Armatch : EditorWindow
     {
         private const string PhysBoneNamespace = "VRC.SDK3.Dynamics.PhysBone.Components";
-        private const string LangPrefKey = "nur_ieren.ArmatureSyncTool.Language";
+        private const string LangPrefKey = "nur_ieren.Armatch.Language";
 
         // 0 = 日本語, 1 = English
         private static int _lang;
@@ -42,10 +42,10 @@ namespace nur_ieren
             return _lang == 0 ? ja : en;
         }
 
-        [MenuItem("nur_ieren/Armature Sync Tool")]
+        [MenuItem("nur_ieren/Armatch")]
         private static void Open()
         {
-            var w = GetWindow<ArmatureSyncTool>("Armature Sync");
+            var w = GetWindow<Armatch>("Armatch");
             w.minSize = new Vector2(380, 480);
         }
 
@@ -65,7 +65,7 @@ namespace nur_ieren
             }
 
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Armature Sync Tool", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Armatch", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
                 T("同名ボーンを参考側 → 適応側へ揃えます。（Undo可）",
                   "Syncs bones with the same name from Reference → Target. (Undo supported)"),
@@ -198,8 +198,8 @@ namespace nur_ieren
             public string Reason()
             {
                 return IsPrefab
-                    ? ArmatureSyncTool.T("Armature内のPrefab（同期・リストの対象外）", "Prefab inside the Armature (excluded from sync and list)")
-                    : ArmatureSyncTool.T("SkinnedMeshRendererが参照するBoneを含む（リストから除外）", "Contains a bone referenced by a SkinnedMeshRenderer (excluded from list)");
+                    ? Armatch.T("Armature内のPrefab（同期・リストの対象外）", "Prefab inside the Armature (excluded from sync and list)")
+                    : Armatch.T("SkinnedMeshRendererが参照するBoneを含む（リストから除外）", "Contains a bone referenced by a SkinnedMeshRenderer (excluded from list)");
             }
         }
 
@@ -272,8 +272,8 @@ namespace nur_ieren
                     var hit = cands.FirstOrDefault(x => GetPath(x, srcRoot) == path);
                     if (hit != null) s = hit;
                     else Debug.LogWarning(T(
-                        $"[ArmatureSync] 参考側に同名ボーンが複数あります: '{d.name}' → 先頭を使用します。",
-                        $"[ArmatureSync] Multiple bones named '{d.name}' in Reference → using the first one."));
+                        $"[Armatch] 参考側に同名ボーンが複数あります: '{d.name}' → 先頭を使用します。",
+                        $"[Armatch] Multiple bones named '{d.name}' in Reference → using the first one."));
                 }
 
                 pairs.Add(new Pair { Src = s, Dst = d });
@@ -341,7 +341,7 @@ namespace nur_ieren
             BuildMatch(out var pairs, out var srcToDst, out _, out _);
 
             Undo.IncrementCurrentGroup();
-            Undo.SetCurrentGroupName("Armature Sync");
+            Undo.SetCurrentGroupName("Armatch");
             int group = Undo.GetCurrentGroup();
 
             int added = 0, removed = 0;
@@ -351,7 +351,7 @@ namespace nur_ieren
             {
                 if (_syncTransform)
                 {
-                    Undo.RecordObject(p.Dst, "Armature Sync Transform");
+                    Undo.RecordObject(p.Dst, "Armatch Transform");
                     p.Dst.localPosition = p.Src.localPosition;
                     p.Dst.localRotation = p.Src.localRotation;
                     p.Dst.localScale = p.Src.localScale;
@@ -359,7 +359,7 @@ namespace nur_ieren
 
                 if (_syncActive)
                 {
-                    Undo.RecordObject(p.Dst.gameObject, "Armature Sync Active");
+                    Undo.RecordObject(p.Dst.gameObject, "Armatch Active");
                     p.Dst.gameObject.SetActive(p.Src.gameObject.activeSelf);
                 }
 
@@ -373,8 +373,8 @@ namespace nur_ieren
                     catch (Exception e)
                     {
                         Debug.LogWarning(T(
-                            $"[ArmatureSync] Tag設定失敗 '{p.Dst.name}': {e.Message}",
-                            $"[ArmatureSync] Failed to set Tag on '{p.Dst.name}': {e.Message}"));
+                            $"[Armatch] Tag設定失敗 '{p.Dst.name}': {e.Message}",
+                            $"[Armatch] Failed to set Tag on '{p.Dst.name}': {e.Message}"));
                     }
                 }
 
@@ -408,8 +408,8 @@ namespace nur_ieren
                         if (comp == null)
                         {
                             Debug.LogWarning(T(
-                                $"[ArmatureSync] コンポーネントを追加できませんでした: {type.Name} on '{p.Dst.name}'",
-                                $"[ArmatureSync] Could not add component: {type.Name} on '{p.Dst.name}'"));
+                                $"[Armatch] コンポーネントを追加できませんでした: {type.Name} on '{p.Dst.name}'",
+                                $"[Armatch] Could not add component: {type.Name} on '{p.Dst.name}'"));
                             break;
                         }
                         added++;
@@ -430,7 +430,7 @@ namespace nur_ieren
                         var dstComps = p.Dst.GetComponents(g.Key);
                         for (int i = 0; i < srcComps.Length && i < dstComps.Length; i++)
                         {
-                            Undo.RecordObject(dstComps[i], "Armature Sync Component");
+                            Undo.RecordObject(dstComps[i], "Armatch Component");
                             EditorUtility.CopySerialized(srcComps[i], dstComps[i]);
                             RemapReferences(dstComps[i], ctx);
                             EditorUtility.SetDirty(dstComps[i]);
@@ -447,8 +447,8 @@ namespace nur_ieren
 
             Undo.CollapseUndoOperations(group);
             Debug.Log(T(
-                $"[ArmatureSync] 完了: {pairs.Count} 個のボーンを同期 / コンポーネント 追加 {added} 件, 削除(PhysBone系) {removed} 件",
-                $"[ArmatureSync] Done: synced {pairs.Count} bones / components added {added}, removed (PhysBone) {removed}"));
+                $"[Armatch] 完了: {pairs.Count} 個のボーンを同期 / コンポーネント 追加 {added} 件, 削除(PhysBone系) {removed} 件",
+                $"[Armatch] Done: synced {pairs.Count} bones / components added {added}, removed (PhysBone) {removed}"));
         }
 
         // BlendShape の値を上書きされないよう、適応側アバター内の
@@ -471,19 +471,19 @@ namespace nur_ieren
                 {
                     Undo.DestroyObjectImmediate(c);
                     removed++;
-                    Debug.Log(T($"[ArmatureSync] 削除: {label}", $"[ArmatureSync] Removed: {label}"));
+                    Debug.Log(T($"[Armatch] 削除: {label}", $"[Armatch] Removed: {label}"));
                 }
                 catch (Exception e)
                 {
                     Debug.LogWarning(T(
-                        $"[ArmatureSync] 削除できませんでした（Prefab由来の可能性）: {label} / {e.Message}",
-                        $"[ArmatureSync] Could not remove (may come from a Prefab): {label} / {e.Message}"));
+                        $"[Armatch] 削除できませんでした（Prefab由来の可能性）: {label} / {e.Message}",
+                        $"[Armatch] Could not remove (may come from a Prefab): {label} / {e.Message}"));
                 }
             }
 
             Debug.Log(T(
-                $"[ArmatureSync] MA Blendshape Sync / Shape Changer を {removed} 件削除しました。",
-                $"[ArmatureSync] Removed {removed} MA Blendshape Sync / Shape Changer component(s)."));
+                $"[Armatch] MA Blendshape Sync / Shape Changer を {removed} 件削除しました。",
+                $"[Armatch] Removed {removed} MA Blendshape Sync / Shape Changer component(s)."));
         }
 
         // Armatureと同じ階層(同じ親の直下)にある同名Objectの SkinnedMeshRenderer の BlendShape を揃える。
@@ -495,8 +495,8 @@ namespace nur_ieren
             if (refParent == null || dstParent == null)
             {
                 Debug.LogWarning(T(
-                    "[ArmatureSync] ArmatureがルートにあるためBlendShape同期をスキップしました（同じ階層のObjectが存在しません）。",
-                    "[ArmatureSync] Skipped BlendShape sync: the Armature is at the scene root (no sibling objects)."));
+                    "[Armatch] ArmatureがルートにあるためBlendShape同期をスキップしました（同じ階層のObjectが存在しません）。",
+                    "[Armatch] Skipped BlendShape sync: the Armature is at the scene root (no sibling objects)."));
                 return;
             }
 
@@ -544,13 +544,13 @@ namespace nur_ieren
                 meshCount++;
                 shapeCount += copied;
                 Debug.Log(T(
-                    $"[ArmatureSync] BlendShape同期: '{dstSibling.name}' {copied}/{dstSmr.sharedMesh.blendShapeCount} 件",
-                    $"[ArmatureSync] BlendShape sync: '{dstSibling.name}' {copied}/{dstSmr.sharedMesh.blendShapeCount}"));
+                    $"[Armatch] BlendShape同期: '{dstSibling.name}' {copied}/{dstSmr.sharedMesh.blendShapeCount} 件",
+                    $"[Armatch] BlendShape sync: '{dstSibling.name}' {copied}/{dstSmr.sharedMesh.blendShapeCount}"));
             }
 
             Debug.Log(T(
-                $"[ArmatureSync] BlendShape同期 完了: {meshCount} 個のメッシュ, 計 {shapeCount} 件",
-                $"[ArmatureSync] BlendShape sync done: {meshCount} mesh(es), {shapeCount} shape(s) in total"));
+                $"[Armatch] BlendShape同期 完了: {meshCount} 個のメッシュ, 計 {shapeCount} 件",
+                $"[Armatch] BlendShape sync done: {meshCount} mesh(es), {shapeCount} shape(s) in total"));
         }
 
         private static bool IsPhysBoneType(Type t)
@@ -659,8 +659,8 @@ namespace nur_ieren
                 if (newValue == null)
                 {
                     Debug.LogWarning(T(
-                        $"[ArmatureSync] 適応側に対応先が見つからず空にしました: {GetPath(dstComp.transform, ctx.DstScope)} / {it.propertyPath} → '{vt.name}'",
-                        $"[ArmatureSync] No counterpart found on the Target, cleared: {GetPath(dstComp.transform, ctx.DstScope)} / {it.propertyPath} → '{vt.name}'"));
+                        $"[Armatch] 適応側に対応先が見つからず空にしました: {GetPath(dstComp.transform, ctx.DstScope)} / {it.propertyPath} → '{vt.name}'",
+                        $"[Armatch] No counterpart found on the Target, cleared: {GetPath(dstComp.transform, ctx.DstScope)} / {it.propertyPath} → '{vt.name}'"));
 
                     string path = it.propertyPath;
                     int pos = path.IndexOf(arrayToken, StringComparison.Ordinal);
