@@ -1,4 +1,4 @@
-# ArmatureSyncControl
+# Armatch
 
 [日本語](README.ja.md)
 
@@ -6,7 +6,7 @@ A Unity Editor tool for synchronizing armature hierarchies and related avatar se
 
 ## Concept
 
-ArmatureSyncControl was created to simplify avatar update workflows.
+Armatch was created to simplify avatar update workflows.
 
 When transferring clothing, accessories, or other elements between avatar projects, differences between armature hierarchies and component settings can require repetitive manual adjustments.
 
@@ -15,7 +15,7 @@ This tool synchronizes matching bones between a reference armature and a target 
 ## Overview
 
 - **Unity Version:** 2022.3.22f1
-- **Menu:** `nur_ieren > Armature Sync Tool`
+- **Menu:** `nur_ieren > Armatch`
 
 ## Features
 
@@ -33,7 +33,7 @@ This tool synchronizes matching bones between a reference armature and a target 
 ## How to use
 
 1. Open your avatar project in Unity 2022.3.22f1.
-2. Open `nur_ieren > Armature Sync Tool`.
+2. Open `nur_ieren > Armatch`.
 3. Assign the reference armature and the target armature.
 4. Select the settings you want to synchronize.
 5. Click `実行（同期 + 適応側にしかないボーンをリスト化）` to apply the synchronization and generate the unmatched bone list.
