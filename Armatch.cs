@@ -1,5 +1,5 @@
 #if UNITY_EDITOR
-// Unity 2022.3.22f1 / Assets/nur_ieren/Armatch/Armatch.cs
+// Unity 6000.0.67f1 / Assets/nur_ieren/Armatch/Armatch.cs
 // Menu: nur_ieren > Armatch   (メニュー: nur_ieren > Armatch)
 // Wrapped in #if UNITY_EDITOR so it works outside an Editor folder.
 // UnityEditor を使うため、Editorフォルダ外でも動くよう全体を #if UNITY_EDITOR で囲んでいます。
@@ -71,8 +71,16 @@ namespace nur_ieren
                   "Syncs bones with the same name from Reference → Target. (Undo supported)"),
                 MessageType.Info);
 
+            EditorGUI.BeginChangeCheck();
             _reference = (GameObject)EditorGUILayout.ObjectField(T("参考にするArmature", "Reference Armature"), _reference, typeof(GameObject), true);
             _target = (GameObject)EditorGUILayout.ObjectField(T("適応するArmature", "Target Armature"), _target, typeof(GameObject), true);
+            if (EditorGUI.EndChangeCheck())
+            {
+                // 指定が変わったら古いリストは無効にする（外した直後の描画で落ちないように）
+                _listed = false;
+                _onlyInTarget.Clear();
+                _excluded.Clear();
+            }
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField(T("同期する項目", "Items to sync"), EditorStyles.boldLabel);
@@ -118,7 +126,7 @@ namespace nur_ieren
 
         private void DrawList()
         {
-            if (!_listed) return;
+            if (!_listed || _reference == null || _target == null) return;
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField(
@@ -240,6 +248,8 @@ namespace nur_ieren
                 list.Add(t);
             }
 
+            var usedSrc = new HashSet<Transform>();
+
             foreach (var d in dstRoot.GetComponentsInChildren<Transform>(true))
             {
                 // 一番親のArmature同士は「Armature」「Armature.001」など接尾辞が違っても同じものとして扱う。
@@ -270,12 +280,25 @@ namespace nur_ieren
                 {
                     string path = GetPath(d, dstRoot);
                     var hit = cands.FirstOrDefault(x => GetPath(x, srcRoot) == path);
-                    if (hit != null) s = hit;
-                    else Debug.LogWarning(T(
-                        $"[Armatch] 参考側に同名ボーンが複数あります: '{d.name}' → 先頭を使用します。",
-                        $"[Armatch] Multiple bones named '{d.name}' in Reference → using the first one."));
+                    if (hit != null)
+                    {
+                        s = hit;
+                    }
+                    else
+                    {
+                        // パスが完全一致しない場合は、階層の末尾が最も長く一致する候補を選ぶ。
+                        // 同点なら、まだ別のボーンに使われていない候補を優先する。
+                        s = cands
+                            .OrderByDescending(x => CommonSuffixScore(GetPath(x, srcRoot), path))
+                            .ThenBy(x => usedSrc.Contains(x) ? 1 : 0)
+                            .First();
+                        Debug.LogWarning(T(
+                            $"[Armatch] 参考側に同名ボーンが複数あります: '{d.name}' → 階層が最も近い '{GetPath(s, srcRoot)}' を使用します。",
+                            $"[Armatch] Multiple bones named '{d.name}' in Reference → using the closest hierarchy match '{GetPath(s, srcRoot)}'."));
+                    }
                 }
 
+                usedSrc.Add(s);
                 pairs.Add(new Pair { Src = s, Dst = d });
                 if (!srcToDst.ContainsKey(s)) srcToDst[s] = d;
             }
@@ -367,7 +390,7 @@ namespace nur_ieren
                 {
                     try
                     {
-                        Undo.RecordObject(p.Dst.gameObject, "Armature Sync Tag");
+                        Undo.RecordObject(p.Dst.gameObject, "Armatch Tag");
                         p.Dst.gameObject.tag = p.Src.gameObject.tag;
                     }
                     catch (Exception e)
@@ -396,8 +419,17 @@ namespace nur_ieren
                     {
                         for (int i = dstComps.Length - 1; i >= srcCount; i--)
                         {
-                            Undo.DestroyObjectImmediate(dstComps[i]);
-                            removed++;
+                            try
+                            {
+                                Undo.DestroyObjectImmediate(dstComps[i]);
+                                removed++;
+                            }
+                            catch (Exception e)
+                            {
+                                Debug.LogWarning(T(
+                                    $"[Armatch] コンポーネントを削除できませんでした: {type.Name} on '{p.Dst.name}' / {e.Message}",
+                                    $"[Armatch] Could not remove component: {type.Name} on '{p.Dst.name}' / {e.Message}"));
+                            }
                         }
                     }
 
@@ -528,7 +560,7 @@ namespace nur_ieren
                 for (int i = 0; i < refSmr.sharedMesh.blendShapeCount; i++)
                     refIndexByName[refSmr.sharedMesh.GetBlendShapeName(i)] = i;
 
-                Undo.RecordObject(dstSmr, "Armature Sync BlendShape");
+                Undo.RecordObject(dstSmr, "Armatch BlendShape");
                 int copied = 0;
                 for (int i = 0; i < dstSmr.sharedMesh.blendShapeCount; i++)
                 {
@@ -693,6 +725,20 @@ namespace nur_ieren
             }
 
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 2つの階層パスの末尾が何セグメント一致するかを返す（同名ボーンの候補選択用）
+        private static int CommonSuffixScore(string a, string b)
+        {
+            var sa = a.Split('/');
+            var sb = b.Split('/');
+            int score = 0;
+            for (int i = 1; i <= sa.Length && i <= sb.Length; i++)
+            {
+                if (sa[sa.Length - i] != sb[sb.Length - i]) break;
+                score++;
+            }
+            return score;
         }
 
         private static string GetPath(Transform t, Transform root)

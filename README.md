@@ -14,7 +14,7 @@ This tool synchronizes matching bones between a reference armature and a target 
 
 ## Overview
 
-- **Unity Version:** 2022.3.22f1
+- **Unity Version:** 6000.0.67f1
 - **Menu:** `nur_ieren > Armatch`
 - **Display Languages:** Japanese / English
 
@@ -33,7 +33,7 @@ This tool synchronizes matching bones between a reference armature and a target 
 
 ## How to use
 
-1. Open your avatar project in Unity 2022.3.22f1.
+1. Open your avatar project in Unity 6000.0.67f1.
 2. Open `nur_ieren > Armatch`.
 3. Assign the reference armature and the target armature.
 4. Select the settings you want to synchronize.
@@ -47,7 +47,7 @@ You can switch the interface language between Japanese and English using the too
 ### Important notes
 
 - The reference armature is the source of settings; the target armature receives the changes.
-- Bones are matched primarily by name. If duplicate names exist, the tool attempts to match them by hierarchy path. If no path match is found, the first candidate is used and a warning is logged.
+- Bones are matched primarily by name. If duplicate names exist, the tool attempts to match them by hierarchy path. If no exact path match is found, the candidate whose hierarchy path is closest to the Target bone's path is used and a warning is logged.
 - The top-level armatures are paired regardless of their names.
 - PhysBone-related components may be removed from the target when they are absent from the reference or when the reference contains fewer instances of the same component type.
 - Other component types are not removed automatically.
