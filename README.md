@@ -16,6 +16,7 @@ This tool synchronizes matching bones between a reference armature and a target 
 
 - **Unity Version:** 2022.3.22f1
 - **Menu:** `nur_ieren > Armatch`
+- **Display Languages:** Japanese / English
 
 ## Features
 
@@ -36,15 +37,17 @@ This tool synchronizes matching bones between a reference armature and a target 
 2. Open `nur_ieren > Armatch`.
 3. Assign the reference armature and the target armature.
 4. Select the settings you want to synchronize.
-5. Click `実行（同期 + 適応側にしかないボーンをリスト化）` to apply the synchronization and generate the unmatched bone list.
+5. Click `Run (sync + list bones that only exist on the Target)` to apply the synchronization and generate the unmatched bone list.
 6. Review the unmatched bones and select them in the Hierarchy if necessary.
 
-You can also click `リストだけ更新` to refresh the unmatched bone list without applying synchronization.
+You can also click `Refresh list only` to refresh the unmatched bone list without applying synchronization.
+
+You can switch the interface language between Japanese and English using the toolbar at the top of the window. The selected language is saved in EditorPrefs.
 
 ### Important notes
 
 - The reference armature is the source of settings; the target armature receives the changes.
-- Bones are matched primarily by name. If duplicate names exist, the tool attempts to match them by hierarchy path.
+- Bones are matched primarily by name. If duplicate names exist, the tool attempts to match them by hierarchy path. If no path match is found, the first candidate is used and a warning is logged.
 - The top-level armatures are paired regardless of their names.
 - PhysBone-related components may be removed from the target when they are absent from the reference or when the reference contains fewer instances of the same component type.
 - Other component types are not removed automatically.
@@ -65,4 +68,4 @@ This project is distributed under the [PolyForm Noncommercial License 1.0.0](htt
 - When redistributing this software, you must include a copy of the license terms (or the URL above) and the following `Required Notice` line.
 - This is a source-available license, not an open-source license as defined by the Open Source Initiative (OSI).
 
-`Required Notice: Copyright (c) 2026 vor_ges and nur_ieren`
+`Required Notice: Copyright (C) 2026 vor_ges and nur_ieren`
