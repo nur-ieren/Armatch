@@ -42,7 +42,7 @@ namespace nur_ieren
             return _lang == 0 ? ja : en;
         }
 
-        [MenuItem("nur_ieren/Armatch")]
+        [MenuItem("nur_ieren/Armatch", false, 1001)]
         private static void Open()
         {
             var w = GetWindow<Armatch>("Armatch");
