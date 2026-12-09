@@ -4,51 +4,33 @@
 
 A Unity Editor tool for synchronizing armature hierarchies and related avatar settings.
 
-## Concept
-
-Armatch was created to simplify avatar update workflows.
-
-When transferring clothing, accessories, or other elements between avatar projects, differences between armature hierarchies and component settings can require repetitive manual adjustments.
-
-This tool synchronizes matching bones between a reference armature and a target armature, helping reduce that work.
-
 ## Overview
 
 - **Unity Version:** 6000.0.67f1
 - **Menu:** `nur_ieren > Armatch`
-- **Display Languages:** Japanese / English
 
 ## Features
 
-- **Transform Synchronization** — Copies local position, rotation, and scale from matching reference bones.
-- **Active State and Tag Synchronization** — Copies GameObject active states and tags.
-- **PhysBone Synchronization** — Adds, removes, and copies settings for matching PhysBone and PhysBoneCollider component types.
-- **Other Component Synchronization** — Adds missing component types and copies serialized settings, including support for components such as MA Scale Adjuster.
-- **Reference Remapping** — Attempts to remap component references from the reference hierarchy to corresponding objects in the target hierarchy.
-- **BlendShape Synchronization** — Copies BlendShape weights by name between matching SkinnedMeshRenderers on corresponding sibling objects.
-- **Optional Modular Avatar Component Removal** — Can remove Modular Avatar Blendshape Sync and Shape Changer components from the target avatar before synchronizing BlendShapes.
-- **Unmatched Bone Listing** — Lists bones present only in the target hierarchy and allows them to be selected in the Hierarchy.
-- **Prefab and Bone Reference Protection** — Excludes nested prefab contents from synchronization and protects certain unmatched bones referenced by SkinnedMeshRenderers.
-- **Undo Support** — Synchronization changes are grouped for Undo where supported.
+- **Transform synchronization** — Synchronizes position, rotation, scale, active state, and tag based on matching bones.
+- **PhysBone synchronization** — Synchronizes PhysBone, PhysBoneCollider, and other component settings, adding missing components.
+- **Matching hierarchy value synchronization** — Copies BlendShape weights and object references to corresponding objects.
+- **Optional Modular Avatar component removal** — Optionally removes some Modular Avatar components before synchronization.
+- **Unmatched bone list** — Lists bones that exist only on the target side and protects Prefabs and referenced bones.
 
 ## How to use
 
-1. Open your avatar project in Unity 6000.0.67f1.
+1. Copy the files in this repository to `Assets/nur_ieren/Armatch` in your Unity project.
 2. Open `nur_ieren > Armatch`.
 3. Assign the reference armature and the target armature.
 4. Select the settings you want to synchronize.
-5. Click `Run (sync + list bones that only exist on the Target)` to apply the synchronization and generate the unmatched bone list.
-6. Review the unmatched bones and select them in the Hierarchy if necessary.
+5. Click `Run` to apply the synchronization and generate the unmatched bone list.
+6. If necessary, review the unmatched bone list and select the bones in the Hierarchy.
 
-You can also click `Refresh list only` to refresh the unmatched bone list without applying synchronization.
-
-You can switch the interface language between Japanese and English using the toolbar at the top of the window. The selected language is saved in EditorPrefs.
+You can click `Refresh list only` to update the unmatched bone list without applying synchronization.
 
 ### Important notes
 
-- The reference armature is the source of settings; the target armature receives the changes.
 - Bones are matched primarily by name. If duplicate names exist, the tool attempts to match them by hierarchy path. If no exact path match is found, the candidate whose hierarchy path is closest to the Target bone's path is used and a warning is logged.
-- The top-level armatures are paired regardless of their names.
 - PhysBone-related components may be removed from the target when they are absent from the reference or when the reference contains fewer instances of the same component type.
 - Other component types are not removed automatically.
 - Unmatched bones are not automatically deleted. The tool only lists them.
