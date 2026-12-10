@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-A Unity Editor tool for synchronizing armature hierarchies and related avatar settings.
+A Unity Editor tool for synchronizing armature hierarchies with matching bone names and related avatar settings.
 
 ## Overview
 
@@ -11,10 +11,10 @@ A Unity Editor tool for synchronizing armature hierarchies and related avatar se
 
 ## Features
 
-- **Transform synchronization** — Synchronizes position, rotation, scale, active state, and tag based on matching bones.
+- **Transform, Active, and Tag synchronization** — Synchronizes position, rotation, scale, active state, and tag based on matching bones. Transform, Active, and Tag can each be toggled independently.
 - **PhysBone synchronization** — Synchronizes PhysBone, PhysBoneCollider, and other component settings, adding missing components.
 - **Matching hierarchy value synchronization** — Copies BlendShape weights and object references to corresponding objects.
-- **Optional Modular Avatar component removal** — Optionally removes some Modular Avatar components before synchronization.
+- **Modular Avatar component removal (enabled by default)** — When BlendShape synchronization is enabled, removes MA Blendshape Sync and MA Shape Changer components on the Target before synchronization. This removal is enabled by default and runs only when BlendShape synchronization is on.
 - **Unmatched bone list** — Lists bones that exist only on the target side and protects Prefabs and referenced bones.
 
 ## How to use
@@ -31,9 +31,12 @@ You can click `Refresh list only` to update the unmatched bone list without appl
 ### Important notes
 
 - Bones are matched primarily by name. If duplicate names exist, the tool attempts to match them by hierarchy path. If no exact path match is found, the candidate whose hierarchy path is closest to the Target bone's path is used and a warning is logged.
+- During reference remapping, if a reference pointing into the reference scope has no counterpart on the Target, the reference is cleared (set to null). A warning is logged, and the change can be reverted with Undo.
 - PhysBone-related components may be removed from the target when they are absent from the reference or when the reference contains fewer instances of the same component type.
 - Other component types are not removed automatically.
 - Unmatched bones are not automatically deleted. The tool only lists them.
+- The same object cannot be assigned as both the reference and the target, and objects in a parent/child relationship cannot be used together; validation prevents execution in these cases.
+- Changes are grouped into a single Undo operation, so the synchronization can be reverted with Ctrl+Z.
 - Review the selected synchronization options before applying changes, especially when working with Modular Avatar components.
 
 ## Author

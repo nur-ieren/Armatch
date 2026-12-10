@@ -361,126 +361,132 @@ namespace nur_ieren
 
         private void Apply()
         {
-            BuildMatch(out var pairs, out var srcToDst, out _, out _);
-
             Undo.IncrementCurrentGroup();
             Undo.SetCurrentGroupName("Armatch");
             int group = Undo.GetCurrentGroup();
 
-            int added = 0, removed = 0;
-
-            // Pass 1: Transform / Active / Tag / コンポーネントの追加(PhysBone系は削除も)
-            foreach (var p in pairs)
+            try
             {
-                if (_syncTransform)
-                {
-                    Undo.RecordObject(p.Dst, "Armatch Transform");
-                    p.Dst.localPosition = p.Src.localPosition;
-                    p.Dst.localRotation = p.Src.localRotation;
-                    p.Dst.localScale = p.Src.localScale;
-                }
+                BuildMatch(out var pairs, out var srcToDst, out _, out _);
 
-                if (_syncActive)
-                {
-                    Undo.RecordObject(p.Dst.gameObject, "Armatch Active");
-                    p.Dst.gameObject.SetActive(p.Src.gameObject.activeSelf);
-                }
+                int added = 0, removed = 0;
 
-                if (_syncTag)
-                {
-                    try
-                    {
-                        Undo.RecordObject(p.Dst.gameObject, "Armatch Tag");
-                        p.Dst.gameObject.tag = p.Src.gameObject.tag;
-                    }
-                    catch (Exception e)
-                    {
-                        Debug.LogWarning(T(
-                            $"[Armatch] Tag設定失敗 '{p.Dst.name}': {e.Message}",
-                            $"[Armatch] Failed to set Tag on '{p.Dst.name}': {e.Message}"));
-                    }
-                }
-
-                var srcByType = GetSyncComponents(p.Src).GroupBy(c => c.GetType()).ToDictionary(g => g.Key, g => g.Count());
-                var allTypes = new HashSet<Type>(srcByType.Keys);
-                if (_syncPhysBone)
-                {
-                    foreach (var c in GetSyncComponents(p.Dst))
-                        if (IsPhysBoneType(c.GetType())) allTypes.Add(c.GetType());
-                }
-
-                foreach (var type in allTypes)
-                {
-                    int srcCount = srcByType.TryGetValue(type, out var n) ? n : 0;
-                    var dstComps = p.Dst.GetComponents(type);
-
-                    // 参考側に無い(or 少ない)PhysBone系は適応側から削除（それ以外のコンポーネントは削除しない）
-                    if (IsPhysBoneType(type))
-                    {
-                        for (int i = dstComps.Length - 1; i >= srcCount; i--)
-                        {
-                            try
-                            {
-                                Undo.DestroyObjectImmediate(dstComps[i]);
-                                removed++;
-                            }
-                            catch (Exception e)
-                            {
-                                Debug.LogWarning(T(
-                                    $"[Armatch] コンポーネントを削除できませんでした: {type.Name} on '{p.Dst.name}' / {e.Message}",
-                                    $"[Armatch] Could not remove component: {type.Name} on '{p.Dst.name}' / {e.Message}"));
-                            }
-                        }
-                    }
-
-                    // 参考側にあって適応側に無いものは追加
-                    for (int i = dstComps.Length; i < srcCount; i++)
-                    {
-                        var comp = Undo.AddComponent(p.Dst.gameObject, type);
-                        if (comp == null)
-                        {
-                            Debug.LogWarning(T(
-                                $"[Armatch] コンポーネントを追加できませんでした: {type.Name} on '{p.Dst.name}'",
-                                $"[Armatch] Could not add component: {type.Name} on '{p.Dst.name}'"));
-                            break;
-                        }
-                        added++;
-                    }
-                }
-            }
-
-            // Pass 2: 値コピー + 参照を適応側のオブジェクトへ付け替え
-            if (_syncPhysBone || _syncOther)
-            {
-                var ctx = CreateContext(srcToDst);
-
+                // Pass 1: Transform / Active / Tag / コンポーネントの追加(PhysBone系は削除も)
                 foreach (var p in pairs)
                 {
-                    foreach (var g in GetSyncComponents(p.Src).GroupBy(c => c.GetType()))
+                    if (_syncTransform)
                     {
-                        var srcComps = g.ToArray();
-                        var dstComps = p.Dst.GetComponents(g.Key);
-                        for (int i = 0; i < srcComps.Length && i < dstComps.Length; i++)
+                        Undo.RecordObject(p.Dst, "Armatch Transform");
+                        p.Dst.localPosition = p.Src.localPosition;
+                        p.Dst.localRotation = p.Src.localRotation;
+                        p.Dst.localScale = p.Src.localScale;
+                    }
+
+                    if (_syncActive)
+                    {
+                        Undo.RecordObject(p.Dst.gameObject, "Armatch Active");
+                        p.Dst.gameObject.SetActive(p.Src.gameObject.activeSelf);
+                    }
+
+                    if (_syncTag)
+                    {
+                        try
                         {
-                            Undo.RecordObject(dstComps[i], "Armatch Component");
-                            EditorUtility.CopySerialized(srcComps[i], dstComps[i]);
-                            RemapReferences(dstComps[i], ctx);
-                            EditorUtility.SetDirty(dstComps[i]);
+                            Undo.RecordObject(p.Dst.gameObject, "Armatch Tag");
+                            p.Dst.gameObject.tag = p.Src.gameObject.tag;
+                        }
+                        catch (Exception e)
+                        {
+                            Debug.LogWarning(T(
+                                $"[Armatch] Tag設定失敗 '{p.Dst.name}': {e.Message}",
+                                $"[Armatch] Failed to set Tag on '{p.Dst.name}': {e.Message}"));
+                        }
+                    }
+
+                    var srcByType = GetSyncComponents(p.Src).GroupBy(c => c.GetType()).ToDictionary(g => g.Key, g => g.Count());
+                    var allTypes = new HashSet<Type>(srcByType.Keys);
+                    if (_syncPhysBone)
+                    {
+                        foreach (var c in GetSyncComponents(p.Dst))
+                            if (IsPhysBoneType(c.GetType())) allTypes.Add(c.GetType());
+                    }
+
+                    foreach (var type in allTypes)
+                    {
+                        int srcCount = srcByType.TryGetValue(type, out var n) ? n : 0;
+                        var dstComps = p.Dst.GetComponents(type);
+
+                        // 参考側に無い(or 少ない)PhysBone系は適応側から削除（それ以外のコンポーネントは削除しない）
+                        if (IsPhysBoneType(type))
+                        {
+                            for (int i = dstComps.Length - 1; i >= srcCount; i--)
+                            {
+                                try
+                                {
+                                    Undo.DestroyObjectImmediate(dstComps[i]);
+                                    removed++;
+                                }
+                                catch (Exception e)
+                                {
+                                    Debug.LogWarning(T(
+                                        $"[Armatch] コンポーネントを削除できませんでした: {type.Name} on '{p.Dst.name}' / {e.Message}",
+                                        $"[Armatch] Could not remove component: {type.Name} on '{p.Dst.name}' / {e.Message}"));
+                                }
+                            }
+                        }
+
+                        // 参考側にあって適応側に無いものは追加
+                        for (int i = dstComps.Length; i < srcCount; i++)
+                        {
+                            var comp = Undo.AddComponent(p.Dst.gameObject, type);
+                            if (comp == null)
+                            {
+                                Debug.LogWarning(T(
+                                    $"[Armatch] コンポーネントを追加できませんでした: {type.Name} on '{p.Dst.name}'",
+                                    $"[Armatch] Could not add component: {type.Name} on '{p.Dst.name}'"));
+                                break;
+                            }
+                            added++;
                         }
                     }
                 }
-            }
 
-            if (_syncBlendShape)
+                // Pass 2: 値コピー + 参照を適応側のオブジェクトへ付け替え
+                if (_syncPhysBone || _syncOther)
+                {
+                    var ctx = CreateContext(srcToDst);
+
+                    foreach (var p in pairs)
+                    {
+                        foreach (var g in GetSyncComponents(p.Src).GroupBy(c => c.GetType()))
+                        {
+                            var srcComps = g.ToArray();
+                            var dstComps = p.Dst.GetComponents(g.Key);
+                            for (int i = 0; i < srcComps.Length && i < dstComps.Length; i++)
+                            {
+                                Undo.RecordObject(dstComps[i], "Armatch Component");
+                                EditorUtility.CopySerialized(srcComps[i], dstComps[i]);
+                                RemapReferences(dstComps[i], ctx);
+                                EditorUtility.SetDirty(dstComps[i]);
+                            }
+                        }
+                    }
+                }
+
+                if (_syncBlendShape)
+                {
+                    if (_removeMaShapeComponents) RemoveMaShapeComponents();
+                    SyncBlendShapes();
+                }
+
+                Debug.Log(T(
+                    $"[Armatch] 完了: {pairs.Count} 個のボーンを同期 / コンポーネント 追加 {added} 件, 削除(PhysBone系) {removed} 件",
+                    $"[Armatch] Done: synced {pairs.Count} bones / components added {added}, removed (PhysBone) {removed}"));
+            }
+            finally
             {
-                if (_removeMaShapeComponents) RemoveMaShapeComponents();
-                SyncBlendShapes();
+                Undo.CollapseUndoOperations(group);
             }
-
-            Undo.CollapseUndoOperations(group);
-            Debug.Log(T(
-                $"[Armatch] 完了: {pairs.Count} 個のボーンを同期 / コンポーネント 追加 {added} 件, 削除(PhysBone系) {removed} 件",
-                $"[Armatch] Done: synced {pairs.Count} bones / components added {added}, removed (PhysBone) {removed}"));
         }
 
         // BlendShape の値を上書きされないよう、適応側アバター内の
