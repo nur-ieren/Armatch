@@ -84,7 +84,7 @@ namespace nur_ieren
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField(T("同期する項目", "Items to sync"), EditorStyles.boldLabel);
-            _syncTransform = EditorGUILayout.ToggleLeft(T("Transform (Position / Rotation / Scale)", "Transform (Position / Rotation / Scale)"), _syncTransform);
+            _syncTransform = EditorGUILayout.ToggleLeft("Transform (Position / Rotation / Scale)", _syncTransform);
             _syncActive = EditorGUILayout.ToggleLeft(T("チェックマーク (Active)", "Checkmark (Active)"), _syncActive);
             _syncTag = EditorGUILayout.ToggleLeft("Tag", _syncTag);
             _syncPhysBone = EditorGUILayout.ToggleLeft(
